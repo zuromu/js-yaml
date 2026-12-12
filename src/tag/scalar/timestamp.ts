@@ -1,4 +1,5 @@
 import { defineScalarTag, NOT_RESOLVED } from '../../tag.ts'
+import { YAMLException } from '../../common/exception.ts'
 
 const YAML_DATE_REGEXP = new RegExp(
   '^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$')
@@ -102,7 +103,18 @@ const timestampTag = defineScalarTag('tag:yaml.org,2002:timestamp', {
   resolve: resolveYamlTimestamp,
   checkPattern: checkYamlTimestamp,
   identify: (object) => object instanceof Date,
-  represent: (object: Date) => object.toISOString()
+  represent: (object: Date) => {
+    const source = object.toISOString()
+
+    // YAML timestamps have a four-digit year. toISOString() switches to the
+    // expanded six-digit form outside years 0000-9999, which no YAML parser
+    // resolves, so refuse instead of dumping a document that cannot be loaded.
+    if (!checkYamlTimestamp(source)) {
+      throw new YAMLException(`cannot dump Date ${source}: YAML timestamps only support years 0000-9999`)
+    }
+
+    return source
+  }
 })
 
 export { timestampTag }

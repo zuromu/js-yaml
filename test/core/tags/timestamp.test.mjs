@@ -44,6 +44,15 @@ describe('tags', () => {
     assert.deepStrictEqual(load(dump(expected, { schema: YAML11_SCHEMA }), { schema: YAML11_SCHEMA }), expected)
   })
 
+  it('timestamp cannot dump dates outside years 0000-9999', () => {
+    assert.throws(() => dump(new Date(Date.UTC(10000, 0, 1))), YAMLException)
+    assert.throws(() => dump(new Date(Date.UTC(-1, 0, 1))), /0000-9999/)
+    assert.deepStrictEqual(
+      load(dump(new Date(Date.UTC(9999, 11, 31))), { schema: YAML11_SCHEMA }),
+      new Date(Date.UTC(9999, 11, 31))
+    )
+  })
+
   it('Resolving explicit !!timestamp on empty node', () => {
     assert.throws(() => { load('!!timestamp', { schema: YAML11_SCHEMA }) }, YAMLException)
   })
